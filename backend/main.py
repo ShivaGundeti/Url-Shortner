@@ -1,3 +1,4 @@
+import os
 from fastapi import HTTPException, FastAPI, Request, Response
 from fastapi import FastAPI
 from prisma import Prisma
@@ -16,16 +17,22 @@ import socket
 app = FastAPI()
 security = HTTPBearer()
 pwd_context = CryptContext(schemes=["bcrypt"],deprecated="auto")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001", "http://16.171.3.40:3000"], # This tells Python that Next.js is allowed!
+    allow_origins=["http://localhost:3000", "http://localhost:3001", FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 SECRET_KEY = "exwehyuioppanjzz"
 db = Prisma()
-cache = redis.Redis(host="url-redis", port=6379, db=0, decode_responses=True)
+REDIS_URL = os.getenv("REDIS_URL")
+cache = (
+    redis.from_url(REDIS_URL, decode_responses=True)
+    if REDIS_URL
+    else redis.Redis(host="url-redis", port=6379, db=0, decode_responses=True)
+)
 class URLRequest(BaseModel):
     original_url: str
 
